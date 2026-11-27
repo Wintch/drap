@@ -542,6 +542,27 @@ Separately from the engine-source question: **`DR-89/fear-vr`** is an actively d
 
 **Concrete next step once `iashur` is back on Linux:** `git -C ~/vr/monado pull && rebuild`, then retry `RUST_LOG=xrizer=trace` on the RBDoomVR black-panel bug before any other diagnostic — cheapest test that could plausibly already be fixed by someone else's work.
 
+## Browser-first idea: everything in the browser, only masters in the cloud (2026-11-26)
+
+Prompted by [*Saltline*](https://huggingface.co/blog/aiddroid/how-saltline-ai-game-was-built-with-claude-fable), a browser FPS built autonomously by Claude Fable 5.2. The proposal: clients run entirely in the browser, the cloud hosts only master servers (server lists), plus dedicated servers if needed to keep networking simple.
+
+**What Saltline actually is** — and isn't: single-player, one level, flat screen. **No VR, no networking.** Three.js + WebGL2 in a single ~1.4MB HTML file, with geometry, textures and audio all procedural. Reported as built in ~8h for ~$550 of API cost (organizer's own figures, not independently verified). The public source mirror (`realcodebear/saltline-fable-5.2`) has **no license**, so it's not usable as a base. It proves Claude can one-shot a playable browser shooter. It says nothing about VR, latency, or multiplayer.
+
+**What works: browser clients + master + dedicated.** It has direct id heritage. QuakeJS (2013) was exactly this: ioquake3 via Emscripten, browser clients, dedicated servers and a master server. Q3JS does the same today (ioquake3 → WASM + a WebSocket gateway to a dedicated server). Doom3Quest itself descends from `d3wasm`, a browser port of dhewm3. Using dedicated servers instead of P2P is the right call: no NAT traversal / TURN relays (which WebRTC peer-to-peer would require), and the master becomes a trivial HTTP server list. Network caveat: browsers can't open raw UDP. WebSocket is TCP, so a single lost packet stalls everything behind it (head-of-line blocking), which a shooter will feel. Gameplay traffic should go over **WebTransport datagrams** (QUIC) or an **unreliable WebRTC DataChannel** to the dedicated server.
+
+**Where it clashes with drap's hard rules:**
+1. **No WebXR on Linux.** Chromium's OpenXR backend exists only for Windows and Android (its own `device/vr` README). Collabora's FOSDEM 2026 talk confirms "no WebXR on Linux yet", and Firefox never shipped WebXR. The only path is a community patch (`mrxz/webxr-linux`). So the Reverb G2 + Monado test bench, where Trinity VR's clean 90Hz was confirmed, can't run a browser client without a patched Chromium. Quest Browser and Windows Chrome would work.
+2. **Latency and frame control.** The browser adds its own compositor and JS garbage-collection pauses, and the app doesn't control frame pacing. The Quake3 lesson (free-running render decoupled from sim) still applies in WASM, but the browser has the final say on timing. That cuts against the Carmack minimal-latency mandate.
+3. **Saltline's procedural approach is the wrong trade for VR.** It saves download size and pays for it in GPU load. Stereo at 90Hz is exactly where GPU headroom is scarce.
+
+**Assessment:** risky as the *primary* platform because of point 1, unless the target shifts from Linux PCVR to Quest/standalone. Attractive as a **cheap spike** and as an accessibility layer ("click a link and play"). Three.js/WebXR is also where Claude is most productive, which aligns with the AI-iteration/MCP goal.
+
+**Proposed spike, before any decision:** a minimal Three.js WebXR room (one weapon, a few props), measured on:
+- **Quest Browser:** does it hold 90Hz?
+- **Reverb G2 on Linux via the `mrxz/webxr-linux`-patched Chromium:** does it come up at all?
+
+If Linux fails, the real question becomes whether to move the test bench off Linux/Monado. That's the user's call, not a technical one.
+
 ## Ideas for later phases (don't block the engine decision)
 
 - MCP server on top of the engine (console/rcon + asset pipeline) to iterate with AI.
