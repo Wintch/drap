@@ -303,7 +303,7 @@ XR_RUNTIME_JSON=<monado>/build/openxr_monado-dev.json \
 IPC_IGNORE_VERSION=1 ./RBDoomVR +set vr_enable 1 +set com_showFPS 1
 ```
 
-**Solved: crash on the first frame.** xrizer panicked with `wait_image must be called before release_image`. `FrameController::new()` (`src/compositor.rs`) built the swapchain without acquiring an image, unlike `recreate_swapchain()`. Calling `acquire_swapchain_image()` in `new()` fixes it. The patch is local and uncommitted (build with `cargo xbuild --release`).
+**Solved: crash on the first frame.** xrizer panicked with `wait_image must be called before release_image`. `FrameController::new()` (`src/compositor.rs`) built the swapchain without acquiring an image, unlike `recreate_swapchain()`. Calling `acquire_swapchain_image()` in `new()` fixes it. Upstream xrizer has since fixed the same crash ([PR 431](https://github.com/Supreeeme/xrizer/pull/431), merged 2026-10-11): update xrizer instead of patching it (build with `cargo xbuild --release`). The upstream fix has not been tested with this setup.
 
 **Open: black panel.** The desktop mirror shows correct head-tracked gameplay, but the headset shows only backlight.
 
@@ -475,7 +475,7 @@ These do not block the engine decision.
 |---|---|
 | Monado | Very active. MR !2993 (merged 2026-09-16) fixes out-of-bounds sampling of projection layers in the compute compositor. It may be related to the black panel; not confirmed. |
 | Trinity VR | Active, commits on 2026-09-16. |
-| xrizer (`The-personified-devil/xrizer`) | No commits on `main` since 2025-01-04, so the local patch has no expected upstream path. |
+| xrizer (`Supreeeme/xrizer`, checked 2026-12-14) | Active. [PR 431](https://github.com/Supreeeme/xrizer/pull/431), merged 2026-10-11, fixes the first-frame swapchain crash. `The-personified-devil/xrizer` is an inactive fork. |
 | RBDOOM-3-BFG | Active mainline, no VR work merged. |
 | dhewm3 PR #771 | Open, under review. |
 | `fear-vr` | Quiet since 2026-08-04. |
